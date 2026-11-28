@@ -26,8 +26,15 @@ export const noAvatarPropsObjectRule = defineRule({
         const { key } = node
         const name =
           key.type === 'Identifier' ? key.name : key.type === 'Literal' ? key.value : undefined
-        if (name === 'avatar' && node.value.type === 'ObjectExpression')
-          context.report({ node: key, messageId: 'avatarProp' })
+        if (name !== 'avatar' || node.value.type !== 'ObjectExpression') return
+        // Nuxt UI menu, select and navigation items carry a `label`; other data has no Nuxt UI shape
+        const isItem = node.parent.properties.some(
+          (property) =>
+            property.type === 'Property' &&
+            property.key.type === 'Identifier' &&
+            property.key.name === 'label',
+        )
+        if (isItem) context.report({ node: key, messageId: 'avatarProp' })
       },
     }
   },

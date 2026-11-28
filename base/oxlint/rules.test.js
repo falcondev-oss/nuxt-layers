@@ -99,6 +99,7 @@ ruleTester.run('no-avatar-props-object', noAvatarPropsObjectRule, {
   valid: [
     '<UButton v-slots={{ leading: () => <UAvatar src={user.image} /> }} />',
     "const user = { avatar: '/photo.png' }",
+    "const response = { avatar: { url: '/photo.png', width: 128 } }",
   ],
   invalid: [
     { code: "<UButton avatar={{ src: '/a.png' }} />", errors: 1 },
