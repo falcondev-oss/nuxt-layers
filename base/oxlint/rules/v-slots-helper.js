@@ -11,6 +11,9 @@ export const vSlotsHelperRule = defineRule({
   meta: {
     type: 'problem',
     fixable: 'code',
+    // the `vSlots` wrap is only a suggestion: a generic component needs a type argument the rule
+    // cannot know, and `vSlots(USelectMenu, ...)` without it fails the type check
+    hasSuggestions: true,
     docs: {
       description:
         'Require the `vSlots(Component, {...})` helper for components with a loosely typed `v-slots` prop, and forbid it for those that type their own.',
@@ -18,6 +21,7 @@ export const vSlotsHelperRule = defineRule({
     messages: {
       missingHelper:
         'Wrap this in `vSlots({{component}}, {...})`. `{{component}}` does not type its own `v-slots` prop, so a bare object is unchecked: misspelled slot names and wrong slot-prop types both pass. For a generic component, instantiate it: `vSlots({{component}}<Item>, {...})`.',
+      wrapInVSlots: 'Wrap the slots in `vSlots({{component}}, {...})`.',
       needlessHelper:
         '`{{component}}` is a `defineSetupComponent` and types its own `v-slots` prop. Pass the object directly.',
       wrongComponent:
@@ -64,11 +68,17 @@ export const vSlotsHelperRule = defineRule({
             node: expression,
             messageId: 'missingHelper',
             data: { component },
-            fix: (fixer) =>
-              fixer.replaceText(
-                expression,
-                `vSlots(${component}, ${context.sourceCode.getText(expression)})`,
-              ),
+            suggest: [
+              {
+                messageId: 'wrapInVSlots',
+                data: { component },
+                fix: (fixer) =>
+                  fixer.replaceText(
+                    expression,
+                    `vSlots(${component}, ${context.sourceCode.getText(expression)})`,
+                  ),
+              },
+            ],
           })
           return
         }

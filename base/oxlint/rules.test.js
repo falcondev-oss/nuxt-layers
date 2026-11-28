@@ -59,8 +59,18 @@ ruleTester.run('v-slots-helper', vSlotsHelperRule, {
     {
       filename,
       code: '<UModal v-slots={{ body: () => [] }} />',
-      output: '<UModal v-slots={vSlots(UModal, { body: () => [] })} />',
-      errors: [{ messageId: 'missingHelper' }],
+      output: null,
+      errors: [
+        {
+          messageId: 'missingHelper',
+          suggestions: [
+            {
+              messageId: 'wrapInVSlots',
+              output: '<UModal v-slots={vSlots(UModal, { body: () => [] })} />',
+            },
+          ],
+        },
+      ],
     },
     {
       filename,
