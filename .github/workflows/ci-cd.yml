@@ -47,3 +47,18 @@ jobs:
         uses: falcondev-it/.github/actions/pnpm-install@master
 
       - run: pnpm run type-check
+
+  test:
+    name: 🧪 Test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        layer: [base]
+    defaults:
+      run:
+        working-directory: ${{ matrix.layer }}
+    steps:
+      - name: pnpm install
+        uses: falcondev-it/.github/actions/pnpm-install@master
+
+      - run: pnpm run test

@@ -8,6 +8,18 @@
   "bugs": {
     "url": "https://github.com/falcondev-oss/nuxt-layers/issues"
   },
+  "exports": {
+    ".": "./nuxt.config.ts",
+    "./oxlint": {
+      "types": "./oxlint/index.d.ts",
+      "default": "./oxlint/index.js"
+    },
+    "./*": [
+      "./*",
+      "./*.ts",
+      "./*.tsx"
+    ]
+  },
   "main": "./nuxt.config.ts",
   "devEngines": {
     "runtime": {
@@ -25,7 +37,8 @@
     "prepare": "nuxt prepare && nuxt prepare .playground",
     "type-check": "tsc --build",
     "lint": "pnpm -w eslint:cmd \"$PWD\" && pnpm -w prettier:cmd \"$PWD\" --check",
-    "lint:fix": "pnpm -w eslint:cmd \"$PWD\" --fix && pnpm -w prettier:cmd \"$PWD\" --write"
+    "lint:fix": "pnpm -w eslint:cmd \"$PWD\" --fix && pnpm -w prettier:cmd \"$PWD\" --write",
+    "test": "vitest run"
   },
   "peerDependencies": {
     "@falcondev-oss/form-core": ">=0.23.5",
@@ -36,6 +49,7 @@
     "@tanstack/vue-query": ">=5.102.1",
     "@trpc/client": ">=11.18.0",
     "@trpc/server": ">=11.18.0",
+    "oxlint": ">=1.94.0",
     "reka-ui": ">=2.10.3",
     "tailwind-variants": ">=3.2.2",
     "tailwindcss": ">=4.3.3",
@@ -47,6 +61,9 @@
       "optional": true
     },
     "@trpc/server": {
+      "optional": true
+    },
+    "oxlint": {
       "optional": true
     },
     "reka-ui": {
@@ -64,6 +81,7 @@
     "@iconify-json/lucide": "^1.2.144",
     "@nuxt/icon": "^2.5.1",
     "@nuxtjs/color-mode": "^4.0.1",
+    "@oxlint/plugins": "^1.95.0",
     "@vue/devtools-api": "^8.2.1",
     "@vueuse/core": "^15.0.0",
     "@vueuse/nuxt": "^15.0.0",
@@ -83,11 +101,14 @@
     "@trpc/client": "^11.19.0",
     "@trpc/server": "^11.19.0",
     "@types/luxon": "^3.7.6",
+    "@types/node": "^26.6.11",
     "luxon": "^3.7.2",
     "nuxt": "^4.6.1",
+    "oxlint": "^1.95.0",
     "reka-ui": "~2.11.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "vue-router": "^5.4.0",
     "zod": "^4.6.7"
   }
