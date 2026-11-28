@@ -3,16 +3,21 @@ import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+/** The `v-slots` prop: Vue's JSX plugin reads both spellings. */
+export const V_SLOTS = new Set(['v-slots', 'vSlots'])
+
 const NUXT_CONFIGS = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs']
 const layerComponents = componentNames(
   fileURLToPath(new URL('../../app/components', import.meta.url)),
 )
 
 /** @type {Map<string, ReadonlySet<string>>} */
-const appComponentsByDir = new Map()
+const appComponentsByRoot = new Map()
 
 /**
- * Names of the `.tsx` components in a directory tree.
+ * Names of the `.tsx` components in a directory tree: the file name, which the layer uses
+ * (`pathPrefix: false`), and the name Nuxt gives by default, prefixed with the directories
+ * (`form/Input.tsx` is `FormInput`).
  * @param {string} dir
  * @returns {ReadonlySet<string>}
  */
@@ -21,7 +26,16 @@ function componentNames(dir) {
   return new Set(
     readdirSync(dir, { recursive: true, withFileTypes: true })
       .filter((entry) => path.extname(entry.name) === '.tsx')
-      .map((entry) => path.basename(entry.name, '.tsx')),
+      .flatMap((entry) => {
+        const name = path.basename(entry.name, '.tsx')
+        const prefix = path
+          .relative(dir, entry.parentPath)
+          .split(path.sep)
+          .filter(Boolean)
+          .map((segment) => segment[0]?.toUpperCase() + segment.slice(1))
+          .join('')
+        return name.startsWith(prefix) ? [name] : [name, prefix + name]
+      }),
   )
 }
 
@@ -32,28 +46,17 @@ function componentNames(dir) {
  * @returns {ReadonlySet<string>}
  */
 function appComponents(filename) {
-  const visited = []
-  let dir = path.dirname(filename)
-  for (;;) {
-    const cached = appComponentsByDir.get(dir)
-    if (cached) return remember(visited, cached)
-    visited.push(dir)
-    if (NUXT_CONFIGS.some((config) => existsSync(path.join(dir, config)))) {
-      return remember(visited, componentNames(path.join(dir, 'app/components')))
-    }
-    const parent = path.dirname(dir)
-    if (parent === dir) return remember(visited, new Set())
-    dir = parent
+  let root = path.dirname(filename)
+  while (NUXT_CONFIGS.every((config) => !existsSync(path.join(root, config)))) {
+    const parent = path.dirname(root)
+    if (parent === root) return new Set()
+    root = parent
   }
-}
-
-/**
- * @param {string[]} dirs
- * @param {ReadonlySet<string>} components
- * @returns {ReadonlySet<string>}
- */
-function remember(dirs, components) {
-  for (const dir of dirs) appComponentsByDir.set(dir, components)
+  let components = appComponentsByRoot.get(root)
+  if (!components) {
+    components = componentNames(path.join(root, 'app/components'))
+    appComponentsByRoot.set(root, components)
+  }
   return components
 }
 

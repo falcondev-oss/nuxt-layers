@@ -2,9 +2,9 @@
 import { defineRule } from '@oxlint/plugins'
 
 /** @import { ESTree } from '@oxlint/plugins' */
-import { isSelfTypedComponent } from './self-typed-components.js'
+import { isSelfTypedComponent, V_SLOTS } from './self-typed-components.js'
 
-const V_SLOTS = new Set(['v-slots', 'vSlots'])
+// Catch-all slot signatures intersect named slots into impossible callbacks.
 const UNSATISFIABLE_SLOT_COMPONENTS = new Set(['UTable', 'UPricingTable'])
 
 export const vSlotsHelperRule = defineRule({
@@ -94,8 +94,6 @@ export const vSlotsHelperRule = defineRule({
   },
 })
 
-// Vue's JSX plugin reads both spellings
-
 /**
  * @param {ESTree.Expression} expression
  * @returns {expression is ESTree.CallExpression}
@@ -107,5 +105,3 @@ function isVSlotsCall(expression) {
     expression.callee.name === 'vSlots'
   )
 }
-
-// Catch-all slot signatures intersect named slots into impossible callbacks.

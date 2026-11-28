@@ -23,6 +23,8 @@ const app = mkdtempSync(path.join(tmpdir(), 'nuxt-layers-oxlint-'))
 mkdirSync(path.join(app, 'app/components/cards'), { recursive: true })
 writeFileSync(path.join(app, 'nuxt.config.ts'), 'export default {}')
 writeFileSync(path.join(app, 'app/components/cards/AppCard.tsx'), 'export default {}')
+mkdirSync(path.join(app, 'app/components/form'))
+writeFileSync(path.join(app, 'app/components/form/Input.tsx'), 'export default {}')
 const filename = path.join(app, 'app/pages/index.tsx')
 
 ruleTester.run('v-slots-helper', vSlotsHelperRule, {
@@ -73,6 +75,12 @@ ruleTester.run('no-slot-param-annotation', noSlotParamAnnotationRule, {
       output: '<AppCard vSlots={{ default: (props) => [] }} />',
       errors: [{ messageId: 'annotatedSlotParam' }],
     },
+    {
+      filename,
+      code: '<FormInput v-slots={{ default: (props: { id: string }) => [] }} />',
+      output: '<FormInput v-slots={{ default: (props) => [] }} />',
+      errors: [{ messageId: 'annotatedSlotParam' }],
+    },
   ],
 })
 
@@ -88,6 +96,12 @@ ruleTester.run('universal-select-only', universalSelectOnlyRule, {
 })
 
 ruleTester.run('no-avatar-props-object', noAvatarPropsObjectRule, {
-  valid: ['<UButton v-slots={{ leading: () => <UAvatar user={user} /> }} />'],
-  invalid: [{ code: "<UButton avatar={{ src: '/a.png' }} />", errors: 1 }],
+  valid: [
+    '<UButton v-slots={{ leading: () => <UAvatar src={user.image} /> }} />',
+    "const user = { avatar: '/photo.png' }",
+  ],
+  invalid: [
+    { code: "<UButton avatar={{ src: '/a.png' }} />", errors: 1 },
+    { code: "const items = [{ label: 'Jane', avatar: { src: '/a.png' } }]", errors: 1 },
+  ],
 })

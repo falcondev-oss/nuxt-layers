@@ -6,11 +6,11 @@ export const noAvatarPropsObjectRule = defineRule({
     type: 'problem',
     docs: {
       description:
-        'Disallow the `avatar` object prop of `@nuxt/ui` components; render `<UAvatar user={...} />` in a slot instead.',
+        'Disallow the `avatar` props object of `@nuxt/ui` components and items; render `<UAvatar />` in a slot instead.',
     },
     messages: {
       avatarProp:
-        "Do not build an avatar props object. Render `<UAvatar user={...} />` in the component's slot instead (`leading` on UButton/UInput, `indicator` on UTimeline, `item-leading` on USelect/USelectMenu).",
+        "Do not build an avatar props object. Render `<UAvatar src={...} alt={...} />` in the component's slot instead (`leading` on UButton/UInput, `indicator` on UTimeline, `item-leading` on USelect/USelectMenu).",
     },
   },
   createOnce(context) {
@@ -26,7 +26,8 @@ export const noAvatarPropsObjectRule = defineRule({
         const { key } = node
         const name =
           key.type === 'Identifier' ? key.name : key.type === 'Literal' ? key.value : undefined
-        if (name === 'avatar') context.report({ node: key, messageId: 'avatarProp' })
+        if (name === 'avatar' && node.value.type === 'ObjectExpression')
+          context.report({ node: key, messageId: 'avatarProp' })
       },
     }
   },

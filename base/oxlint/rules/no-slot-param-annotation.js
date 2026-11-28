@@ -2,7 +2,7 @@
 import { defineRule } from '@oxlint/plugins'
 
 /** @import { ESTree } from '@oxlint/plugins' */
-import { isSelfTypedComponent } from './self-typed-components.js'
+import { isSelfTypedComponent, V_SLOTS } from './self-typed-components.js'
 
 export const noSlotParamAnnotationRule = defineRule({
   meta: {
@@ -20,7 +20,7 @@ export const noSlotParamAnnotationRule = defineRule({
   createOnce(context) {
     return {
       JSXAttribute(node) {
-        if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'vSlots') return
+        if (node.name.type !== 'JSXIdentifier' || !V_SLOTS.has(node.name.name)) return
         if (node.value?.type !== 'JSXExpressionContainer') return
         if (node.value.expression.type !== 'ObjectExpression') return
 
