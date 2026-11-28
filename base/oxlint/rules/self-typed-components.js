@@ -15,9 +15,41 @@ const layerComponents = componentNames(
 const appComponentsByRoot = new Map()
 
 /**
+ * Words of a file or directory name, split like Nuxt does: `user-profile` and `UserProfile` are
+ * both `user`, `profile`.
+ * @param {string} name
+ * @returns {string[]}
+ */
+function words(name) {
+  return name.split(/[-_.\s]+|(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/u).filter(Boolean)
+}
+
+/**
+ * The name Nuxt gives a component by default: the directory words, minus those that the file name
+ * already starts with, then the file name (`form/Input` is `FormInput`, `overlay/modal/ModalActions`
+ * is `OverlayModalActions`).
+ * @param {string[]} dirs
+ * @param {string} name
+ * @returns {string}
+ */
+function prefixedName(dirs, name) {
+  const fileWords = words(name).map((word) => word.toLowerCase())
+  let keep = dirs.length
+  for (let index = dirs.length - 1; index >= 0; index--) {
+    const suffix = dirs
+      .slice(index)
+      .flatMap(words)
+      .map((word) => word.toLowerCase())
+    if (suffix.every((word, position) => fileWords[position] === word)) keep = index
+  }
+  return [...dirs.slice(0, keep).flatMap(words), ...words(name)]
+    .map((word) => (word[0]?.toUpperCase() ?? '') + word.slice(1))
+    .join('')
+}
+
+/**
  * Names of the `.tsx` components in a directory tree: the file name, which the layer uses
- * (`pathPrefix: false`), and the name Nuxt gives by default, prefixed with the directories
- * (`form/Input.tsx` is `FormInput`).
+ * (`pathPrefix: false`), and the name Nuxt gives by default.
  * @param {string} dir
  * @returns {ReadonlySet<string>}
  */
@@ -28,13 +60,8 @@ function componentNames(dir) {
       .filter((entry) => path.extname(entry.name) === '.tsx')
       .flatMap((entry) => {
         const name = path.basename(entry.name, '.tsx')
-        const prefix = path
-          .relative(dir, entry.parentPath)
-          .split(path.sep)
-          .filter(Boolean)
-          .map((segment) => segment[0]?.toUpperCase() + segment.slice(1))
-          .join('')
-        return name.startsWith(prefix) ? [name] : [name, prefix + name]
+        const dirs = path.relative(dir, entry.parentPath).split(path.sep).filter(Boolean)
+        return [name, prefixedName(dirs, name)]
       }),
   )
 }

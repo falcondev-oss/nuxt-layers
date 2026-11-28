@@ -25,6 +25,11 @@ writeFileSync(path.join(app, 'nuxt.config.ts'), 'export default {}')
 writeFileSync(path.join(app, 'app/components/cards/AppCard.tsx'), 'export default {}')
 mkdirSync(path.join(app, 'app/components/form'))
 writeFileSync(path.join(app, 'app/components/form/Input.tsx'), 'export default {}')
+mkdirSync(path.join(app, 'app/components/user-profile/overlay'), { recursive: true })
+writeFileSync(
+  path.join(app, 'app/components/user-profile/overlay/OverlayCard.tsx'),
+  'export default {}',
+)
 const filename = path.join(app, 'app/pages/index.tsx')
 
 ruleTester.run('v-slots-helper', vSlotsHelperRule, {
@@ -81,6 +86,12 @@ ruleTester.run('no-slot-param-annotation', noSlotParamAnnotationRule, {
       output: '<FormInput v-slots={{ default: (props) => [] }} />',
       errors: [{ messageId: 'annotatedSlotParam' }],
     },
+    {
+      filename,
+      code: '<UserProfileOverlayCard v-slots={{ default: (props: { id: string }) => [] }} />',
+      output: '<UserProfileOverlayCard v-slots={{ default: (props) => [] }} />',
+      errors: [{ messageId: 'annotatedSlotParam' }],
+    },
   ],
 })
 
@@ -104,5 +115,6 @@ ruleTester.run('no-avatar-props-object', noAvatarPropsObjectRule, {
   invalid: [
     { code: "<UButton avatar={{ src: '/a.png' }} />", errors: 1 },
     { code: "const items = [{ label: 'Jane', avatar: { src: '/a.png' } }]", errors: 1 },
+    { code: "const items = [{ 'label': 'Jane', avatar: { src: '/a.png' } }]", errors: 1 },
   ],
 })

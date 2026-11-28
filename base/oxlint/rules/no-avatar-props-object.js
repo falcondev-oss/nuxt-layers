@@ -31,8 +31,10 @@ export const noAvatarPropsObjectRule = defineRule({
         const isItem = node.parent.properties.some(
           (property) =>
             property.type === 'Property' &&
-            property.key.type === 'Identifier' &&
-            property.key.name === 'label',
+            !property.computed &&
+            (property.key.type === 'Identifier'
+              ? property.key.name === 'label'
+              : property.key.type === 'Literal' && property.key.value === 'label'),
         )
         if (isItem) context.report({ node: key, messageId: 'avatarProp' })
       },
