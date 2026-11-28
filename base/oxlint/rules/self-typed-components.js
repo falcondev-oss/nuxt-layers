@@ -49,7 +49,8 @@ function prefixedName(dirs, name) {
 
 /**
  * Names of the `.tsx` components in a directory tree: the file name, which the layer uses
- * (`pathPrefix: false`), and the name Nuxt gives by default.
+ * (`pathPrefix: false`), and the name Nuxt gives by default. Grouping folders like `(admin)` add
+ * nothing to the name.
  * @param {string} dir
  * @returns {ReadonlySet<string>}
  */
@@ -59,8 +60,13 @@ function componentNames(dir) {
     readdirSync(dir, { recursive: true, withFileTypes: true })
       .filter((entry) => path.extname(entry.name) === '.tsx')
       .flatMap((entry) => {
+        const dirs = path
+          .relative(dir, entry.parentPath)
+          .split(path.sep)
+          .filter((segment) => segment !== '' && !/^\(.*\)$/u.test(segment))
         const name = path.basename(entry.name, '.tsx')
-        const dirs = path.relative(dir, entry.parentPath).split(path.sep).filter(Boolean)
+        // `form/index.tsx` is `Form`
+        if (name.toLowerCase() === 'index') return [dirs.at(-1) ?? name, prefixedName(dirs, '')]
         return [name, prefixedName(dirs, name)]
       }),
   )

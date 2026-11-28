@@ -25,6 +25,8 @@ writeFileSync(path.join(app, 'nuxt.config.ts'), 'export default {}')
 writeFileSync(path.join(app, 'app/components/cards/AppCard.tsx'), 'export default {}')
 mkdirSync(path.join(app, 'app/components/form'))
 writeFileSync(path.join(app, 'app/components/form/Input.tsx'), 'export default {}')
+mkdirSync(path.join(app, 'app/components/(admin)/user-menu'), { recursive: true })
+writeFileSync(path.join(app, 'app/components/(admin)/user-menu/index.tsx'), 'export default {}')
 mkdirSync(path.join(app, 'app/components/user-profile/overlay'), { recursive: true })
 writeFileSync(
   path.join(app, 'app/components/user-profile/overlay/OverlayCard.tsx'),
@@ -36,6 +38,7 @@ ruleTester.run('v-slots-helper', vSlotsHelperRule, {
   valid: [
     { filename, code: '<UField v-slots={{ default: () => [] }} />' },
     { filename, code: '<AppCard v-slots={{ default: () => [] }} />' },
+    { filename, code: '<UserMenu v-slots={{ default: () => [] }} />' },
     { filename, code: '<UModal v-slots={vSlots(UModal, { body: () => [] })} />' },
     { filename, code: "<UTable v-slots={{ 'name-cell': () => [] }} />" },
     { filename, code: '<div v-slots={{ default: () => [] }} />' },
