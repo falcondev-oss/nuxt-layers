@@ -1360,11 +1360,12 @@ export default defineSetupComponent(
             event.preventDefault()
             close()
           },
-          // a key, e.g. Tab, goes where the user sends it. the closing menu gets none: Enter or
-          // Space would pick again
+          // Tab goes where the user sends it. the closing menu gets no key: Enter or Space would
+          // pick again, and once focus is on the trigger, Enter would open it again
           'onKeydownCapture': (event: KeyboardEvent) => {
             if (!isClosing.value) return
             event.stopPropagation()
+            if (event.key !== 'Tab') event.preventDefault()
             close()
           },
         }
