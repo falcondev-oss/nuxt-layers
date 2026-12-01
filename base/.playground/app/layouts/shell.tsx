@@ -148,6 +148,11 @@ export default defineSetupComponent(
                   to: '/page-section-sandbox',
                 },
                 {
+                  label: 'Ribbon Card Sandbox',
+                  icon: 'i-lucide-flask-conical',
+                  to: '/ribbon-card-sandbox',
+                },
+                {
                   label: 'Gruppeneinträge',
                   icon: 'i-lucide-list-checks',
                   to: '/select-group-items',
