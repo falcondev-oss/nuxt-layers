@@ -882,7 +882,14 @@ export default defineSetupComponent(
         // single: pick at open, restored on failed save
         const pickedOnOpen = ref<T['value']>()
         const picked = computed(() => [...selected.value][0])
-        const selectedKeys = computed(() => [...selected.value].map(toKey))
+        // same keys keep the array: a new one makes reka focus the checked row again, also at
+        // close, after focus moved on
+        const selectedKeys = computed<string[]>((previous) => {
+          const keys = [...selected.value].map(toKey)
+          return previous?.length === keys.length && keys.every((key, i) => key === previous[i])
+            ? previous
+            : keys
+        })
         // clear empties pick before `onChange` settles; keep button till closed
         const isClearing = ref(false)
 
@@ -981,16 +988,26 @@ export default defineSetupComponent(
         const frozenFooter = ref<{ clear: boolean; save: boolean; label: string }>()
         watch(isShown, (open) => open && (frozenFooter.value = undefined))
 
-        // single pick: the menu stays a moment, so the new pick shows; it ignores all input meanwhile
-        const { start: closeSoon, isPending: isClosing } = useTimeoutFn(
-          () => isShown.value && close(),
-          100,
-          { immediate: false },
-        )
+        // single pick: the menu stays a moment, so the new pick shows. it ignores picks meanwhile;
+        // leaving it (dismiss, focus moving out, a key) closes it at once
+        const {
+          start: closeSoon,
+          stop: stopClosing,
+          isPending: isClosing,
+        } = useTimeoutFn(() => isShown.value && close(), 100, { immediate: false })
         // no open, close or action: a save or that close finishes first
         const isLocked = computed(() => isSaving.value || isClosing.value)
 
+        // the open menu's content
+        const contentEl = shallowRef<HTMLElement>()
+
         function close() {
+          stopClosing()
+          // focus in the menu goes to the trigger now: reka restores it after the close
+          // animation, and would take it from a field focused meanwhile
+          const trigger = menu.value?.triggerRef
+          if (trigger instanceof HTMLElement && contentEl.value?.contains(document.activeElement))
+            trigger.focus({ preventScroll: true })
           endDraft()
           // prop close skips `USelectMenu`'s blur, and its search reset: the next open keeps the search
           isOpen.value = false
@@ -1335,9 +1352,16 @@ export default defineSetupComponent(
             if (props.hideSearch) return
             if ((event.target as Element).closest('[role="option"]')) event.preventDefault()
           },
+          // ahead of `USelectMenu`, which pulls focus back into an open menu
+          'onFocusOutside': (event: Event) => {
+            if (!isClosing.value) return
+            event.preventDefault()
+            close()
+          },
+          // a key, e.g. Tab, goes where the user sends it, not into a closing menu
+          'onKeydownCapture': () => isClosing.value && close(),
         }
         // widest since open: a search or filter narrows the rows, the menu keeps its width
-        const contentEl = shallowRef<HTMLElement>()
         const openWidth = ref(0)
         watch(
           isOpen,
@@ -1931,9 +1955,10 @@ export default defineSetupComponent(
             // held shut on mobile, where opening shows the sheet instead
             open={!isMobile.value && isOpen.value}
             onUpdate:open={(open: boolean) => {
-              // save closes once `onChange` settles; a clear's save would close a fresh open.
-              // a pending close closes itself
-              if (isLocked.value) return
+              // save closes once `onChange` settles; a clear's save would close a fresh open
+              if (isSaving.value) return
+              // a pending close: a dismiss closes at once, an open waits for it
+              if (isClosing.value) return void (!open && close())
               // nothing to pick yet; closing still goes through
               if (open && isLoading.value) return
               if (isMobile.value) return open && openSheet()
@@ -2148,7 +2173,8 @@ export default defineSetupComponent(
               fullscreen
               close={false}
               open={!!draft.value}
-              onUpdate:open={(open) => !open && !isLocked.value && close()}
+              // a pending close: a dismiss closes at once
+              onUpdate:open={(open) => !open && !isSaving.value && close()}
               // reka focuses the first tabbable, the search: the keyboard would cover the rows.
               // the dialog takes focus instead, so the trap holds
               content={{
