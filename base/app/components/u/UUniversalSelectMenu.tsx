@@ -2,7 +2,7 @@ import type { InputProps, SelectMenuProps } from '@nuxt/ui'
 import type { FunctionalComponent, VNode, VNodeChild } from 'vue'
 import { useResizeObserver, useTimeoutFn } from '@vueuse/core'
 import { Slot } from 'reka-ui'
-import { chunk, isNonNull, isNonNullish, uniqueBy } from 'remeda'
+import { chunk, isNonNull, isNonNullish, isShallowEqual, uniqueBy } from 'remeda'
 import { Comment, Fragment, h, isVNode, Teleport } from 'vue'
 import { UButton, UIcon, UInput, UModal, USelectMenu, UTabs, UTooltip } from '#components'
 
@@ -672,10 +672,14 @@ export default defineSetupComponent(
           }
         }
 
-        function place() {
-          // a fragment root (e.g. `UButton`) exposes its text anchor, as reka handles too
+        // a fragment root (e.g. `UButton`) exposes its text anchor, as reka handles too
+        function triggerEl() {
           const el = menu.value?.triggerRef
-          const trigger = el instanceof Element ? el : el?.nextElementSibling
+          return el instanceof Element ? el : el?.nextElementSibling
+        }
+
+        function place() {
+          const trigger = triggerEl()
           if (!trigger) return void (isBeside.value = isShort.value)
           const { top } = trigger.getBoundingClientRect()
           const box = scrollParent(trigger)?.getBoundingClientRect()
@@ -886,9 +890,7 @@ export default defineSetupComponent(
         // close, after focus moved on
         const selectedKeys = computed<string[]>((previous) => {
           const keys = [...selected.value].map(toKey)
-          return previous?.length === keys.length && keys.every((key, i) => key === previous[i])
-            ? previous
-            : keys
+          return previous && isShallowEqual(previous, keys) ? previous : keys
         })
         // clear empties pick before `onChange` settles; keep button till closed
         const isClearing = ref(false)
@@ -1005,7 +1007,7 @@ export default defineSetupComponent(
           stopClosing()
           // focus in the menu goes to the trigger now: reka restores it after the close
           // animation, and would take it from a field focused meanwhile
-          const trigger = menu.value?.triggerRef
+          const trigger = triggerEl()
           if (trigger instanceof HTMLElement && contentEl.value?.contains(document.activeElement))
             trigger.focus({ preventScroll: true })
           endDraft()
@@ -1358,8 +1360,13 @@ export default defineSetupComponent(
             event.preventDefault()
             close()
           },
-          // a key, e.g. Tab, goes where the user sends it, not into a closing menu
-          'onKeydownCapture': () => isClosing.value && close(),
+          // a key, e.g. Tab, goes where the user sends it. the closing menu gets none: Enter or
+          // Space would pick again
+          'onKeydownCapture': (event: KeyboardEvent) => {
+            if (!isClosing.value) return
+            event.stopPropagation()
+            close()
+          },
         }
         // widest since open: a search or filter narrows the rows, the menu keeps its width
         const openWidth = ref(0)
@@ -1403,6 +1410,8 @@ export default defineSetupComponent(
               : target?.closest('[role="option"]')?.closest('[role="listbox"]')
             const inList = !!list?.matches(`[data-universal-select="${CSS.escape(searchId)}"]`)
             if (target?.id !== searchId && !inList) return
+            // a closing menu takes no keys: its own listener closes it
+            if (isClosing.value) return
             if (event.isComposing) return
             const clears = clearsOnBackspace
             clearsOnBackspace = false
