@@ -1,18 +1,23 @@
 import type { CardProps, CardSlots } from '@nuxt/ui'
-import type { VNode } from 'vue'
+import type { VNode, VNodeArrayChildren } from 'vue'
 import { useForwardProps } from 'reka-ui'
 import { omit, partition } from 'remeda'
-import { Fragment } from 'vue'
+import { Comment, Fragment, isVNode } from 'vue'
 import { UCard } from '#components'
 import { mergeSlotClass } from '../../utils/ui'
 
-/** `v-if`/`v-for` in the slot arrive as fragments — unpack them to reach the sections. */
-function flattenSections(nodes: VNode[]): VNode[] {
-  return nodes.flatMap((node) =>
-    node.type === Fragment && Array.isArray(node.children)
-      ? flattenSections(node.children as VNode[])
-      : [node],
-  )
+/**
+ * Fragments, `.map()` arrays and `v-for` arrive nested — unpack them to reach the sections.
+ * Empty conditional branches (`null`, `false`, `v-if` comments) are dropped.
+ */
+function flattenSections(nodes: VNodeArrayChildren): VNode[] {
+  return nodes.flatMap((node) => {
+    if (Array.isArray(node)) return flattenSections(node)
+    if (!isVNode(node) || node.type === Comment) return []
+    return node.type === Fragment && Array.isArray(node.children)
+      ? flattenSections(node.children)
+      : [node]
+  })
 }
 
 export default defineSetupComponent(
