@@ -1360,12 +1360,11 @@ export default defineSetupComponent(
             event.preventDefault()
             close()
           },
-          // Tab goes where the user sends it. the closing menu gets no key: Enter or Space would
-          // pick again, and once focus is on the trigger, Enter would open it again
+          // Tab leaves from the trigger, past `FocusScope`'s loop: the menu sits at the body's end.
+          // other keys reach the menu, where `pick()` ignores picks until the close
           'onKeydownCapture': (event: KeyboardEvent) => {
-            if (!isClosing.value) return
+            if (!isClosing.value || event.key !== 'Tab') return
             event.stopPropagation()
-            if (event.key !== 'Tab') event.preventDefault()
             close()
           },
         }
@@ -1411,8 +1410,6 @@ export default defineSetupComponent(
               : target?.closest('[role="option"]')?.closest('[role="listbox"]')
             const inList = !!list?.matches(`[data-universal-select="${CSS.escape(searchId)}"]`)
             if (target?.id !== searchId && !inList) return
-            // a closing menu takes no keys: its own listener closes it
-            if (isClosing.value) return
             if (event.isComposing) return
             const clears = clearsOnBackspace
             clearsOnBackspace = false
