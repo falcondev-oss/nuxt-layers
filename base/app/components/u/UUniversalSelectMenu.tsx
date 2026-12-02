@@ -1000,16 +1000,8 @@ export default defineSetupComponent(
         // no open, close or action: a save or that close finishes first
         const isLocked = computed(() => isSaving.value || isClosing.value)
 
-        // the open menu's content
-        const contentEl = shallowRef<HTMLElement>()
-
         function close() {
           stopClosing()
-          // focus in the menu goes to the trigger now: reka restores it after the close
-          // animation, and would take it from a field focused meanwhile
-          const trigger = triggerEl()
-          if (trigger instanceof HTMLElement && contentEl.value?.contains(document.activeElement))
-            trigger.focus({ preventScroll: true })
           endDraft()
           // prop close skips `USelectMenu`'s blur, and its search reset: the next open keeps the search
           isOpen.value = false
@@ -1365,10 +1357,13 @@ export default defineSetupComponent(
           'onKeydownCapture': (event: KeyboardEvent) => {
             if (!isClosing.value || event.key !== 'Tab') return
             event.stopPropagation()
+            const trigger = triggerEl()
+            if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true })
             close()
           },
         }
         // widest since open: a search or filter narrows the rows, the menu keeps its width
+        const contentEl = shallowRef<HTMLElement>()
         const openWidth = ref(0)
         watch(
           isOpen,
