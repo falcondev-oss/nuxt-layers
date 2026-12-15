@@ -67,6 +67,7 @@ export default defineSetupComponent(
         'errorInline',
         'errorPreferPlaceholder',
       ],
+      booleanProps: ['required', 'eagerValidation', 'errorInline', 'errorPreferPlaceholder'],
       emits: [],
       setup: (props, { slots }) => {
         const forwardedProps = useForwardProps(props)

@@ -40,6 +40,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'UInputFile',
       props: ['modelValue', 'multiple', 'compression'],
+      booleanProps: ['multiple'],
       emits: ['change', 'reject', 'compressed', 'update:modelValue'],
       setup: (props, { emit }) => {
         type Files = Multiple extends true ? File[] : File

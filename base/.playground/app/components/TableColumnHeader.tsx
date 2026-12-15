@@ -56,6 +56,7 @@ export default defineSetupComponent(
       // popup component explicitly
       inheritAttrs: false,
       props: ['column', 'label', 'modelValue', 'filtered', 'items', 'noSearch'],
+      booleanProps: ['filtered', 'noSearch'],
       emits: ['clear', 'update:modelValue'],
       setup: (props, { emit, slots, attrs }) => {
         /** clicking the active direction again clears the sorting */

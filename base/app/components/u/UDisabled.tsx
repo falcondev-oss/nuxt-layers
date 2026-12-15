@@ -16,6 +16,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'UDisabled',
       props: ['disabled'],
+      booleanProps: ['disabled'],
       emits: [],
       setup: (props, { slots }) => {
         const outer = useDisabled()

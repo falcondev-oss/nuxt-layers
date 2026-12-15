@@ -35,6 +35,7 @@ export default defineSetupComponent(
         'successToast',
         'preventPageLeave',
       ],
+      booleanProps: ['disableSubmitIfUnchanged', 'preventPageLeave'],
       emits: [],
       setup: (props, { slots, attrs }) => {
         const preventPageLeave = () => props.preventPageLeave ?? true

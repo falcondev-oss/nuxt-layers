@@ -20,6 +20,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'UInputDatePicker',
       props: ['modelValue', 'input', 'calendar', 'disabled', 'loading'],
+      booleanProps: ['disabled', 'loading'],
       emits: ['blur', 'update:modelValue'],
       setup: (props, { emit }) => {
         // only the slice of `UInputDate`'s exposed API the popover anchors to

@@ -44,6 +44,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'UInputDurationMinutes',
       props: ['modelValue', 'showZeroMinutes'],
+      booleanProps: ['showZeroMinutes'],
       emits: ['blur', 'change', 'update:modelValue'],
       setup: (props, { emit }) => {
         const duration = computed({

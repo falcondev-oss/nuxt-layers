@@ -8,6 +8,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'UAttribute',
       props: ['label', 'wide'],
+      booleanProps: ['wide'],
       emits: [],
       setup:
         (props, { slots }) =>

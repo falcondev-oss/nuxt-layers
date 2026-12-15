@@ -12,6 +12,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'UToggleButton',
       props: ['modelValue', 'label', 'icon'],
+      booleanProps: ['modelValue'],
       emits: ['update:modelValue'],
       setup:
         (props, { emit }) =>

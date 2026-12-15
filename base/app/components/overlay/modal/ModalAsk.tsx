@@ -61,6 +61,7 @@ export default defineSetupComponent(
         'items',
         'defaultValue',
       ],
+      booleanProps: ['close'],
       emits: ['close'],
       setup: (props, { emit }) => {
         const picked = shallowRef<AskResult<AskSelectValue<T>>>(

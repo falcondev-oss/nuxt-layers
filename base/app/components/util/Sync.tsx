@@ -17,6 +17,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'Sync',
       props: ['input', 'output', 'deep', 'once'],
+      booleanProps: ['deep', 'once'],
       emits: ['update:output'],
       setup: (props, { emit }) => {
         watch(

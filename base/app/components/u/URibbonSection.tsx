@@ -20,6 +20,7 @@ export default defineSetupComponent(
       name: 'URibbonSection',
       inheritAttrs: false,
       props: ['title', 'end', 'ui'],
+      booleanProps: ['end'],
       emits: [],
       setup:
         (props, { slots, attrs }) =>

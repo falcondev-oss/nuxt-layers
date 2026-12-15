@@ -21,6 +21,7 @@ export default defineSetupComponent(
     options(_, {
       name: 'USwitchCard',
       props: ['title', 'modelValue', 'icon', 'loading', 'alwaysExpanded'],
+      booleanProps: ['modelValue', 'loading', 'alwaysExpanded'],
       emits: ['toggle', 'update:modelValue'],
       setup: (props, { emit, slots }) => {
         const expanded = computed(() => props.alwaysExpanded || props.modelValue)

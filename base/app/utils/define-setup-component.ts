@@ -69,6 +69,15 @@ type PropKeys<T extends ComponentTypes> = 'propKeys' extends keyof T
   ? Extract<NonNullable<T['propKeys']>, string>
   : Keys<Field<T, 'props'>>
 
+/** `true` only for `boolean` itself; `any`, `true`, `false` or `boolean | string` are not cast. */
+type IsBoolean<V> = 0 extends 1 & V
+  ? false
+  : [V] extends [boolean]
+    ? [boolean] extends [V]
+      ? true
+      : false
+    : false
+
 /** Props not registered in `propKeys` arrive through `attrs` with Vue's `unknown` index signature. */
 type AttrProps<T extends ComponentTypes> = Simplify<Omit<Field<T, 'props'>, PropKeys<T>> & Attrs>
 
@@ -113,13 +122,6 @@ interface SetupConfig<T extends ComponentTypes> {
   name?: string
   /** Vue's `inheritAttrs`. Set to `false` to place `ctx.attrs` yourself. */
   inheritAttrs?: boolean
-  /**
-   * Props Vue casts like a declared `boolean` prop, so a bare `<X multiple />` sets `true`.
-   *
-   * `props` registers names without a runtime type, which Vue does not cast: the bare
-   * attribute arrives as `''`, which is falsy. An absent prop stays `undefined`, not `false`.
-   */
-  booleanProps?: readonly PropKeys<T>[]
   setup: (
     props: Field<T, 'props'> & EmitsToProps<Field<T, 'emits'>>,
     ctx: Omit<
@@ -136,11 +138,12 @@ interface SetupConfig<T extends ComponentTypes> {
 // must go through `options()` (where props/emits are validated against `T`) rather than
 // be returned as a raw object literal. The key is a readable string so bypassing it
 // reports `Property '"use the options() helper"' is missing`.
-type OptionsBrand = { readonly ['use the options() helper']: true }
-type ViaOptions<T extends ComponentTypes> = SetupConfig<T> & {
+type Ok = { readonly ok: true }
+type OptionsBrand = { readonly ['use the options() helper']: Ok }
+type ViaOptions<T extends ComponentTypes, B extends readonly string[]> = SetupConfig<T> & {
   props: readonly PropKeys<T>[]
   emits: readonly EmitKeys<T>[]
-} & OptionsBrand
+} & { readonly ['use the options() helper']: BooleanCheck<T, B> }
 
 // `defineSetupComponent`'s callback must return an `options()` result. This shape is
 // intentionally independent of `T`: `options()` already validated everything and typed
@@ -155,19 +158,99 @@ type LooseSetupConfig = {
   setup: (...args: any) => any
 } & OptionsBrand
 
+type MissingFromBooleanProps<K> = { readonly 'add to booleanProps': K }
+type NotBoolean<K> = { readonly 'remove from booleanProps, the prop is not boolean': K }
+
+/**
+ * `IfBoolean` when `V` is `true` or `false` (or a union of them), `Otherwise` for the rest.
+ *
+ * Meant for a `V` that mentions a type parameter. The conditional stays deferred there, and
+ * TypeScript relates a deferred *source* conditional to its target by instantiating it with the
+ * constraint of the check type. So `T` (no constraint) reads as `Otherwise`, `M extends boolean`
+ * as `IfBoolean`, with no per-component help.
+ *
+ * `infer U extends {}` is load-bearing: a plain `V extends boolean` resolves to the union of both
+ * branches for an unconstrained `T`.
+ */
+type ByConstraint<V, IfBoolean, Otherwise> = V extends infer U extends {}
+  ? U extends boolean
+    ? IfBoolean
+    : Otherwise
+  : Otherwise
+
+/** The declared type of prop `K`, without `undefined`. */
+type PropType<T extends ComponentTypes, K> = NonNullable<
+  AllUnionFields<Field<T, 'props'>>[K & keyof AllUnionFields<Field<T, 'props'>>]
+>
+
+/**
+ * The registered props typed `boolean`. `IsBoolean` settles every prop typed without type
+ * parameters; `ByConstraint` settles the rest from their constraint.
+ */
+type BooleanKeys<T extends ComponentTypes> = {
+  [K in PropKeys<T>]-?: IsBoolean<PropType<T, K>> extends true
+    ? ByConstraint<PropType<T, K>, K, never>
+    : never
+}[PropKeys<T>]
+
+/**
+ * `Ok` or a message object for one prop: a listed prop that is not `boolean`, or, when
+ * `booleanProps` is left out, a `boolean` prop.
+ */
+type CheckProp<V, K, Listed extends boolean, Omitted extends boolean> = Listed extends true
+  ? IsBoolean<V> extends true
+    ? Ok
+    : ByConstraint<V, Ok, NotBoolean<K>>
+  : Omitted extends true
+    ? IsBoolean<V> extends true
+      ? ByConstraint<V, MissingFromBooleanProps<K>, Ok>
+      : Ok
+    : Ok
+
+/**
+ * Checked on the *return* type of `options()`, as `Ok` or an object naming the prop: a check on
+ * the `config` parameter stays deferred in a generic component and rejects every config.
+ */
+type BooleanCheck<T extends ComponentTypes, B extends readonly string[]> =
+  | Ok
+  | {
+      [K in PropKeys<T>]-?: CheckProp<
+        PropType<T, K>,
+        K,
+        K extends B[number] ? true : false,
+        B extends readonly [] ? true : false
+      >
+    }[PropKeys<T>]
+
 /** `_` binds `T`, so key mismatches are reported on the offending config property. */
 export function options<
   const T extends ComponentTypes,
   const P extends readonly PropKeys<T>[],
   const E extends readonly EmitKeys<T>[],
+  const B extends readonly PropKeys<T>[] = [],
 >(
   _: T,
   config: SetupConfig<T> & {
     props: P & Exhaustive<PropKeys<T>, P>
     emits: E & Exhaustive<EmitKeys<T>, E>
+    /**
+     * The props Vue casts like a declared `boolean` prop, so a bare `<X multiple />` sets `true`.
+     * `props` registers names without a runtime type, which Vue does not cast: the bare attribute
+     * arrives as `''`, which is falsy. An absent prop stays `undefined`, not `false`.
+     *
+     * Lists exactly the registered props typed `boolean`, v-model props too: casting leaves a
+     * bound `true`/`false` unchanged. A prop typed by a bare type parameter counts as `boolean`
+     * when its constraint is `boolean`; such a prop left out of the list is not flagged.
+     *
+     * `includes` puts a forgotten prop's error on this line. Its parameter is compared
+     * contravariantly, so `BooleanKeys` sits on the source side, where TypeScript settles the
+     * deferred check of a generic component from its constraint. Listed props that are not
+     * `boolean`, and a missing list, are reported by `BooleanCheck` on the callback instead.
+     */
+    booleanProps?: B & { readonly includes: (searchElement: BooleanKeys<T>) => boolean }
   },
-): ViaOptions<T> {
-  return config as unknown as ViaOptions<T>
+): ViaOptions<T, B> {
+  return config as unknown as ViaOptions<T, B>
 }
 
 export function defineSetupComponent<const T extends ComponentTypes>(

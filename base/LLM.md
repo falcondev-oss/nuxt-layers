@@ -100,5 +100,6 @@ Forms use `useForm` from `@falcondev-oss/form-vue` (auto-imported).
 ## Writing components in this layer
 
 - Define components with `defineSetupComponent((_: { props, emits?, slots?, propKeys?, expose? }) => options(_, { name, props: [...], emits: [...], setup }))`. Types come from the `_` annotation; `props` lists runtime keys.
-- List every `boolean` prop in `booleanProps: [...]` too. Otherwise the shorthand `<X multiple />` passes `''`, which is falsy.
+- List every `boolean` prop in `booleanProps: [...]` too, v-model props included. Otherwise the shorthand `<X multiple />` passes `''`, which is falsy. `options()` enforces the list.
+- A prop typed by a bare type parameter counts as `boolean` when its constraint is `boolean` (`M extends boolean`). The check cannot flag such a prop missing from the list, so list it by hand.
 - Pass slots to third-party components with `v-slots={vSlots(Component, { ... })}` for type checking.
