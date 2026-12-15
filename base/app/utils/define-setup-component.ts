@@ -162,21 +162,17 @@ type MissingFromBooleanProps<K> = { readonly 'add to booleanProps': K }
 type NotBoolean<K> = { readonly 'remove from booleanProps, the prop is not boolean': K }
 
 /**
- * `IfBoolean` when `V` is `true` or `false` (or a union of them), `Otherwise` for the rest.
+ * `Yes` when `V` is `true` or `false` (or a union of them), `No` for the rest.
  *
  * Meant for a `V` that mentions a type parameter. The conditional stays deferred there, and
  * TypeScript relates a deferred *source* conditional to its target by instantiating it with the
- * constraint of the check type. So `T` (no constraint) reads as `Otherwise`, `M extends boolean`
- * as `IfBoolean`, with no per-component help.
+ * constraint of the check type. So `T` (no constraint) reads as `No`, `M extends boolean` as
+ * `Yes`, with no per-component help.
  *
  * `infer U extends {}` is load-bearing: a plain `V extends boolean` resolves to the union of both
  * branches for an unconstrained `T`.
  */
-type ByConstraint<V, IfBoolean, Otherwise> = V extends infer U extends {}
-  ? U extends boolean
-    ? IfBoolean
-    : Otherwise
-  : Otherwise
+type ByConstraint<V, Yes, No> = V extends infer U extends {} ? (U extends boolean ? Yes : No) : No
 
 /** The declared type of prop `K`, without `undefined`. */
 type PropType<T extends ComponentTypes, K> = NonNullable<
@@ -184,42 +180,31 @@ type PropType<T extends ComponentTypes, K> = NonNullable<
 >
 
 /**
- * The registered props typed `boolean`. `IsBoolean` settles every prop typed without type
- * parameters; `ByConstraint` settles the rest from their constraint.
+ * `Yes` for a prop typed `boolean`, `No` otherwise. `IsBoolean` settles every prop typed without
+ * type parameters; `ByConstraint` settles the rest from their constraint.
  */
+type IfBoolean<V, Yes, No> = IsBoolean<V> extends true ? ByConstraint<V, Yes, No> : No
+
+/** The registered props typed `boolean`. */
 type BooleanKeys<T extends ComponentTypes> = {
-  [K in PropKeys<T>]-?: IsBoolean<PropType<T, K>> extends true
-    ? ByConstraint<PropType<T, K>, K, never>
-    : never
+  [K in PropKeys<T>]-?: IfBoolean<PropType<T, K>, K, never>
 }[PropKeys<T>]
 
 /**
- * `Ok` or a message object for one prop: a listed prop that is not `boolean`, or, when
- * `booleanProps` is left out, a `boolean` prop.
- */
-type CheckProp<V, K, Listed extends boolean, Omitted extends boolean> = Listed extends true
-  ? IsBoolean<V> extends true
-    ? Ok
-    : ByConstraint<V, Ok, NotBoolean<K>>
-  : Omitted extends true
-    ? IsBoolean<V> extends true
-      ? ByConstraint<V, MissingFromBooleanProps<K>, Ok>
-      : Ok
-    : Ok
-
-/**
- * Checked on the *return* type of `options()`, as `Ok` or an object naming the prop: a check on
- * the `config` parameter stays deferred in a generic component and rejects every config.
+ * `Ok`, or a message object for a listed prop that is not `boolean` or, when `booleanProps` is
+ * left out, for a `boolean` prop. Checked on the *return* type of `options()`: a check on the
+ * `config` parameter stays deferred in a generic component and rejects every config.
  */
 type BooleanCheck<T extends ComponentTypes, B extends readonly string[]> =
   | Ok
   | {
-      [K in PropKeys<T>]-?: CheckProp<
-        PropType<T, K>,
-        K,
-        K extends B[number] ? true : false,
-        B extends readonly [] ? true : false
-      >
+      [K in PropKeys<T>]-?: K extends B[number]
+        ? IsBoolean<PropType<T, K>> extends true
+          ? Ok
+          : ByConstraint<PropType<T, K>, Ok, NotBoolean<K>>
+        : B extends readonly []
+          ? IfBoolean<PropType<T, K>, MissingFromBooleanProps<K>, Ok>
+          : Ok
     }[PropKeys<T>]
 
 /** `_` binds `T`, so key mismatches are reported on the offending config property. */
