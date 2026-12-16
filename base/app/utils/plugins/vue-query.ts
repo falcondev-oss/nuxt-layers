@@ -118,18 +118,15 @@ export function vueQueryPlugin(opts?: VueQueryNuxtPluginOptions) {
       const loadingIndicator = useLoadingIndicator()
       const isFetching = useIsFetching()
 
-      let timeout: ReturnType<typeof setTimeout> | null = null
-      watch(isFetching, () => {
-        if (isFetching.value > 0) {
-          loadingIndicator.start()
-          timeout = setTimeout(() => {
-            loadingIndicator.set(0)
-          }, 300)
-        } else {
-          if (timeout) clearTimeout(timeout)
-          loadingIndicator.finish()
-        }
-      })
+      // only on the change between idle and fetching: every other count change used to
+      // start another timer that restarted the bar after `finish()`, leaving it running
+      watch(
+        () => isFetching.value > 0,
+        (fetching) => {
+          if (fetching) loadingIndicator.start()
+          else loadingIndicator.finish()
+        },
+      )
     },
   } satisfies ObjectPlugin
 }
